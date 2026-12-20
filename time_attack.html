@@ -1,0 +1,2522 @@
+<!DOCTYPE html>
+<html lang="ko" data-theme="dark">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
+  <title>TIME ATTACK — 타임어택 일과 관리</title>
+
+  <!-- PWA 및 모바일 앱 설치 메타 태그 -->
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <meta name="apple-mobile-web-app-title" content="타임어택" />
+  <meta name="mobile-web-app-capable" content="yes" />
+  <meta name="theme-color" content="#0b0f19" />
+
+  <!-- SVG 기반 data-URI 파비콘 -->
+  <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Crect width='100' height='100' rx='24' fill='%230b0f19'/%3E%3Ccircle cx='50' cy='54' r='32' fill='none' stroke='%2338bdf8' stroke-width='8'/%3E%3Cpath d='M50 54 L50 32 M50 54 L66 62' stroke='%2310b981' stroke-width='7' stroke-linecap='round'/%3E%3Crect x='40' y='12' width='20' height='7' rx='3.5' fill='%2338bdf8'/%3E%3C/svg%3E" />
+
+  <style>
+    /* =====================================================================
+       1. 디자인 토큰 (고대비 다크 모드 기본 / 라이트 모드 지원)
+       ===================================================================== */
+    :root {
+      --bg-page: #0b0f19;
+      --bg-surface: #131a2a;
+      --bg-elevated: #1b2438;
+      --bg-hover: #222e47;
+      --text-primary: #f8fafc;
+      --text-secondary: #94a3b8;
+      --text-muted: #64748b;
+      --border-color: #1e293b;
+      --border-strong: #334155;
+
+      --accent: #38bdf8;
+      --accent-strong: #0284c7;
+      --accent-soft: rgba(56, 189, 248, 0.14);
+
+      --emerald: #10b981;
+      --emerald-soft: rgba(16, 185, 129, 0.16);
+
+      --warning: #f59e0b;
+      --warning-soft: rgba(245, 158, 11, 0.16);
+
+      --danger: #ef4444;
+      --danger-soft: rgba(239, 68, 68, 0.16);
+
+      --purple: #a78bfa;
+      --purple-soft: rgba(167, 139, 250, 0.16);
+
+      --shadow-sm: 0 2px 6px rgba(0, 0, 0, 0.3);
+      --shadow-md: 0 10px 28px rgba(0, 0, 0, 0.45);
+      --radius-sm: 10px;
+      --radius-md: 16px;
+      --radius-lg: 22px;
+
+      --safe-top: env(safe-area-inset-top, 0px);
+      --safe-bottom: env(safe-area-inset-bottom, 0px);
+      --tabbar-height: 68px;
+    }
+
+    [data-theme="light"] {
+      --bg-page: #f1f5f9;
+      --bg-surface: #ffffff;
+      --bg-elevated: #f8fafc;
+      --bg-hover: #e2e8f0;
+      --text-primary: #0f172a;
+      --text-secondary: #475569;
+      --text-muted: #94a3b8;
+      --border-color: #e2e8f0;
+      --border-strong: #cbd5e1;
+      --accent: #0284c7;
+      --accent-strong: #0369a1;
+      --accent-soft: rgba(2, 132, 199, 0.12);
+      --emerald: #059669;
+      --emerald-soft: rgba(5, 150, 105, 0.12);
+      --warning: #d97706;
+      --warning-soft: rgba(217, 119, 6, 0.14);
+      --danger: #dc2626;
+      --danger-soft: rgba(220, 38, 38, 0.12);
+      --purple: #7c3aed;
+      --purple-soft: rgba(124, 58, 237, 0.12);
+      --shadow-sm: 0 1px 3px rgba(15, 23, 42, 0.06);
+      --shadow-md: 0 8px 24px rgba(15, 23, 42, 0.08);
+    }
+
+    /* =====================================================================
+       2. 기본 리셋 및 공통 요소
+       ===================================================================== */
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    html, body {
+      min-height: 100%;
+      background-color: var(--bg-page);
+      color: var(--text-primary);
+      font-family: -apple-system, BlinkMacSystemFont, "Pretendard", "Apple SD Gothic Neo", "Noto Sans KR", "Segoe UI", sans-serif;
+      line-height: 1.45;
+      -webkit-font-smoothing: antialiased;
+      overflow-x: hidden;
+    }
+
+    body {
+      padding-bottom: calc(var(--tabbar-height) + var(--safe-bottom) + 16px);
+    }
+
+    button, input, select {
+      font-family: inherit;
+      color: inherit;
+    }
+
+    button {
+      cursor: pointer;
+      border: none;
+      background: none;
+      touch-action: manipulation;
+    }
+
+    .tabular {
+      font-variant-numeric: tabular-nums;
+    }
+
+    /* =====================================================================
+       3. 상단 헤더 & 날짜 바
+       ===================================================================== */
+    .app-header {
+      position: sticky;
+      top: 0;
+      z-index: 40;
+      background: color-mix(in srgb, var(--bg-page) 88%, transparent);
+      backdrop-filter: blur(14px);
+      -webkit-backdrop-filter: blur(14px);
+      border-bottom: 1px solid var(--border-color);
+      padding-top: var(--safe-top);
+    }
+
+    .header-inner {
+      max-width: 1240px;
+      margin: 0 auto;
+      padding: 12px 16px;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+
+    .header-top {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+    }
+
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+
+    .brand-icon {
+      width: 36px;
+      height: 36px;
+      border-radius: 10px;
+      background: linear-gradient(135deg, #0ea5e9, #10b981);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 18px;
+      box-shadow: 0 4px 12px rgba(14, 165, 233, 0.3);
+      flex-shrink: 0;
+    }
+
+    .brand-title {
+      font-size: 1.1rem;
+      font-weight: 800;
+      letter-spacing: 0.04em;
+    }
+
+    .header-controls {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .icon-btn {
+      min-width: 44px;
+      min-height: 44px;
+      border-radius: var(--radius-sm);
+      background: var(--bg-surface);
+      border: 1px solid var(--border-color);
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 1.1rem;
+      transition: background 0.15s ease, border-color 0.15s ease;
+    }
+
+    .icon-btn:hover {
+      background: var(--bg-elevated);
+      border-color: var(--border-strong);
+    }
+
+    .date-bar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      background: var(--bg-surface);
+      border: 1px solid var(--border-color);
+      border-radius: 12px;
+      padding: 4px;
+    }
+
+    .date-nav-btn {
+      min-width: 44px;
+      min-height: 40px;
+      border-radius: 8px;
+      font-size: 0.95rem;
+      font-weight: 700;
+      color: var(--text-secondary);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+
+    .date-nav-btn:hover {
+      background: var(--bg-elevated);
+      color: var(--text-primary);
+    }
+
+    .date-center {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      font-weight: 700;
+      font-size: 0.95rem;
+    }
+
+    .today-pill {
+      padding: 4px 10px;
+      border-radius: 999px;
+      background: var(--accent-soft);
+      color: var(--accent);
+      font-size: 0.76rem;
+      font-weight: 700;
+    }
+
+    /* =====================================================================
+       4. 메인 컨테이너 & 요약 대시보드 (4개 지표 카드)
+       ===================================================================== */
+    .main-container {
+      max-width: 1240px;
+      margin: 0 auto;
+      padding: 16px;
+    }
+
+    .summary-grid {
+      display: grid;
+      grid-template-columns: repeat(2, 1fr);
+      gap: 10px;
+      margin-bottom: 18px;
+    }
+
+    @media (min-width: 720px) {
+      .summary-grid {
+        grid-template-columns: repeat(4, 1fr);
+        gap: 14px;
+      }
+    }
+
+    .stat-card {
+      background: var(--bg-surface);
+      border: 1px solid var(--border-color);
+      border-radius: var(--radius-md);
+      padding: 14px;
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+      box-shadow: var(--shadow-sm);
+    }
+
+    .stat-label {
+      font-size: 0.76rem;
+      font-weight: 600;
+      color: var(--text-secondary);
+    }
+
+    .stat-value {
+      font-size: 1.25rem;
+      font-weight: 800;
+      letter-spacing: -0.02em;
+    }
+
+    .stat-sub {
+      font-size: 0.74rem;
+      color: var(--text-muted);
+    }
+
+    .stat-card.emerald {
+      border-color: color-mix(in srgb, var(--emerald) 35%, var(--border-color));
+      background: linear-gradient(180deg, color-mix(in srgb, var(--emerald) 8%, var(--bg-surface)), var(--bg-surface));
+    }
+    .stat-card.emerald .stat-value { color: var(--emerald); }
+
+    .stat-card.danger {
+      border-color: color-mix(in srgb, var(--danger) 30%, var(--border-color));
+    }
+    .stat-card.danger .stat-value { color: var(--danger); }
+
+    /* =====================================================================
+       5. 반응형 2단 대시보드 레이아웃 (모바일 탭 / PC 2단)
+       ===================================================================== */
+    .workspace {
+      display: block;
+    }
+
+    .panel {
+      display: none;
+    }
+
+    .panel.mobile-active {
+      display: block;
+    }
+
+    .pc-subtabs {
+      display: none;
+    }
+
+    @media (min-width: 960px) {
+      body {
+        padding-bottom: 40px;
+      }
+      .mobile-tabbar {
+        display: none !important;
+      }
+      .workspace {
+        display: grid;
+        grid-template-columns: 1.2fr 1fr;
+        gap: 20px;
+        align-items: start;
+      }
+      #panelBlocks {
+        display: block !important;
+      }
+      .right-column {
+        display: flex;
+        flex-direction: column;
+        gap: 14px;
+      }
+      .pc-subtabs {
+        display: grid;
+        grid-template-columns: 1fr 1fr;
+        gap: 6px;
+        background: var(--bg-surface);
+        border: 1px solid var(--border-color);
+        padding: 5px;
+        border-radius: 12px;
+      }
+      .pc-subtab {
+        min-height: 40px;
+        border-radius: 8px;
+        font-size: 0.9rem;
+        font-weight: 700;
+        color: var(--text-secondary);
+      }
+      .pc-subtab.active {
+        background: var(--bg-elevated);
+        color: var(--text-primary);
+        box-shadow: var(--shadow-sm);
+      }
+    }
+
+    /* 섹션 헤더 공통 */
+    .section-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      margin-bottom: 12px;
+      flex-wrap: wrap;
+    }
+
+    .section-title {
+      font-size: 1.05rem;
+      font-weight: 800;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .section-actions {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    /* 버튼 스타일 */
+    .btn {
+      min-height: 44px;
+      padding: 0 14px;
+      border-radius: var(--radius-sm);
+      font-size: 0.88rem;
+      font-weight: 700;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+      transition: transform 0.12s ease, filter 0.15s ease, background 0.15s ease;
+      white-space: nowrap;
+    }
+
+    .btn:active {
+      transform: scale(0.97);
+    }
+
+    .btn-sm {
+      min-height: 36px;
+      padding: 0 12px;
+      font-size: 0.82rem;
+    }
+
+    .btn-primary {
+      background: var(--accent);
+      color: #0b0f19;
+    }
+
+    [data-theme="light"] .btn-primary {
+      color: #ffffff;
+    }
+
+    .btn-emerald {
+      background: var(--emerald);
+      color: #042f2e;
+    }
+
+    [data-theme="light"] .btn-emerald {
+      color: #ffffff;
+    }
+
+    .btn-secondary {
+      background: var(--bg-surface);
+      border: 1px solid var(--border-color);
+      color: var(--text-primary);
+    }
+
+    .btn-secondary:hover {
+      background: var(--bg-elevated);
+    }
+
+    .btn-danger {
+      background: var(--danger);
+      color: #ffffff;
+    }
+
+    .btn-warning {
+      background: var(--warning);
+      color: #1c1917;
+    }
+
+    /* =====================================================================
+       6. 타임블록 카드 리스트
+       ===================================================================== */
+    .block-list {
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+
+    .block-card {
+      background: var(--bg-surface);
+      border: 1px solid var(--border-color);
+      border-radius: var(--radius-md);
+      padding: 14px;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+      transition: border-color 0.2s ease, transform 0.15s ease;
+      position: relative;
+    }
+
+    .block-card.is-now {
+      border-color: var(--accent);
+      box-shadow: 0 0 0 1px var(--accent), var(--shadow-sm);
+    }
+
+    .block-card.is-running {
+      border-color: var(--emerald);
+      box-shadow: 0 0 0 1px var(--emerald), var(--shadow-sm);
+    }
+
+    .block-card.is-done {
+      opacity: 0.78;
+    }
+
+    .block-top {
+      display: flex;
+      align-items: flex-start;
+      justify-content: space-between;
+      gap: 10px;
+    }
+
+    .block-time-col {
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+      min-width: 0;
+      flex: 1;
+    }
+
+    .block-meta-row {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      flex-wrap: wrap;
+    }
+
+    .time-badge {
+      font-size: 0.82rem;
+      font-weight: 800;
+      color: var(--text-primary);
+      background: var(--bg-elevated);
+      padding: 3px 8px;
+      border-radius: 6px;
+    }
+
+    .cat-badge {
+      font-size: 0.72rem;
+      font-weight: 700;
+      padding: 3px 8px;
+      border-radius: 999px;
+    }
+
+    .cat-생활 { background: var(--emerald-soft); color: var(--emerald); }
+    .cat-업무 { background: var(--accent-soft); color: var(--accent); }
+    .cat-공부 { background: var(--purple-soft); color: var(--purple); }
+    .cat-휴식 { background: var(--warning-soft); color: var(--warning); }
+
+    .now-badge {
+      font-size: 0.72rem;
+      font-weight: 800;
+      padding: 3px 8px;
+      border-radius: 999px;
+      background: var(--accent);
+      color: #0b0f19;
+      animation: pulseSoft 2s infinite;
+    }
+
+    @keyframes pulseSoft {
+      0%, 100% { opacity: 1; }
+      50% { opacity: 0.7; }
+    }
+
+    .block-title {
+      font-size: 1.02rem;
+      font-weight: 800;
+      word-break: keep-all;
+    }
+
+    .block-card.is-done .block-title {
+      text-decoration: line-through;
+      color: var(--text-secondary);
+    }
+
+    .block-sub {
+      font-size: 0.8rem;
+      color: var(--text-secondary);
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      flex-wrap: wrap;
+    }
+
+    .result-pill {
+      font-size: 0.76rem;
+      font-weight: 800;
+      padding: 2px 8px;
+      border-radius: 6px;
+    }
+
+    .result-pill.bonus {
+      background: var(--emerald-soft);
+      color: var(--emerald);
+    }
+
+    .result-pill.overtime {
+      background: var(--danger-soft);
+      color: var(--danger);
+    }
+
+    .block-footer {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      padding-top: 10px;
+      border-top: 1px solid var(--border-color);
+    }
+
+    .block-order-btns {
+      display: flex;
+      align-items: center;
+      gap: 4px;
+    }
+
+    .mini-btn {
+      min-width: 36px;
+      min-height: 36px;
+      border-radius: 8px;
+      background: var(--bg-elevated);
+      color: var(--text-secondary);
+      font-size: 0.82rem;
+      font-weight: 700;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+    }
+
+    .mini-btn:hover {
+      color: var(--text-primary);
+      background: var(--bg-hover);
+    }
+
+    .mini-btn.del:hover {
+      color: var(--danger);
+      background: var(--danger-soft);
+    }
+
+    /* =====================================================================
+       7. 할 일 (Task Checklist)
+       ===================================================================== */
+    .task-input-card {
+      background: var(--bg-surface);
+      border: 1px solid var(--border-color);
+      border-radius: var(--radius-md);
+      padding: 12px;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+      margin-bottom: 12px;
+    }
+
+    .task-input-row {
+      display: flex;
+      gap: 8px;
+    }
+
+    .form-input, .form-select {
+      width: 100%;
+      min-height: 44px;
+      padding: 0 12px;
+      border-radius: var(--radius-sm);
+      border: 1px solid var(--border-color);
+      background: var(--bg-page);
+      font-size: 0.92rem;
+      outline: none;
+    }
+
+    .form-input:focus, .form-select:focus {
+      border-color: var(--accent);
+    }
+
+    .filter-row {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      margin-bottom: 12px;
+    }
+
+    .chip {
+      min-height: 36px;
+      padding: 0 14px;
+      border-radius: 999px;
+      font-size: 0.82rem;
+      font-weight: 700;
+      background: var(--bg-surface);
+      border: 1px solid var(--border-color);
+      color: var(--text-secondary);
+    }
+
+    .chip.active {
+      background: var(--text-primary);
+      color: var(--bg-page);
+      border-color: var(--text-primary);
+    }
+
+    .task-list {
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+
+    .task-item {
+      background: var(--bg-surface);
+      border: 1px solid var(--border-color);
+      border-radius: 12px;
+      padding: 10px 12px;
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+
+    .task-checkbox {
+      width: 24px;
+      height: 24px;
+      border-radius: 7px;
+      border: 2px solid var(--border-strong);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      flex-shrink: 0;
+      font-size: 0.85rem;
+      color: transparent;
+      transition: all 0.15s ease;
+    }
+
+    .task-item.done .task-checkbox {
+      background: var(--emerald);
+      border-color: var(--emerald);
+      color: #ffffff;
+    }
+
+    .task-content {
+      flex: 1;
+      min-width: 0;
+    }
+
+    .task-text {
+      font-size: 0.92rem;
+      font-weight: 600;
+      word-break: break-word;
+    }
+
+    .task-item.done .task-text {
+      text-decoration: line-through;
+      color: var(--text-muted);
+    }
+
+    .task-block-tag {
+      display: inline-block;
+      margin-top: 3px;
+      font-size: 0.72rem;
+      font-weight: 700;
+      color: var(--accent);
+      background: var(--accent-soft);
+      padding: 2px 7px;
+      border-radius: 6px;
+    }
+
+    /* =====================================================================
+       8. 하루 결산 리포트 & 백업
+       ===================================================================== */
+    .report-hero {
+      background: linear-gradient(135deg, #0f172a, #1e293b);
+      border: 1px solid var(--border-strong);
+      border-radius: var(--radius-lg);
+      padding: 20px;
+      text-align: center;
+      margin-bottom: 14px;
+      color: #f8fafc;
+    }
+
+    .report-hero-label {
+      font-size: 0.82rem;
+      color: #94a3b8;
+      font-weight: 600;
+      margin-bottom: 6px;
+    }
+
+    .report-hero-value {
+      font-size: 2.2rem;
+      font-weight: 900;
+      letter-spacing: -0.03em;
+    }
+
+    .report-hero-value.positive { color: #34d399; }
+    .report-hero-value.negative { color: #f87171; }
+
+    .report-hero-sub {
+      margin-top: 6px;
+      font-size: 0.82rem;
+      color: #cbd5e1;
+    }
+
+    .report-card {
+      background: var(--bg-surface);
+      border: 1px solid var(--border-color);
+      border-radius: var(--radius-md);
+      padding: 16px;
+      margin-bottom: 14px;
+    }
+
+    .report-card-title {
+      font-size: 0.92rem;
+      font-weight: 800;
+      margin-bottom: 12px;
+    }
+
+    .bar-row {
+      margin-bottom: 12px;
+    }
+
+    .bar-row:last-child {
+      margin-bottom: 0;
+    }
+
+    .bar-labels {
+      display: flex;
+      justify-content: space-between;
+      font-size: 0.8rem;
+      margin-bottom: 5px;
+      font-weight: 600;
+    }
+
+    .bar-track {
+      height: 10px;
+      background: var(--bg-elevated);
+      border-radius: 999px;
+      overflow: hidden;
+    }
+
+    .bar-fill {
+      height: 100%;
+      border-radius: 999px;
+      transition: width 0.3s ease;
+    }
+
+    .record-table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 0.8rem;
+    }
+
+    .record-table th, .record-table td {
+      padding: 8px 6px;
+      text-align: left;
+      border-bottom: 1px solid var(--border-color);
+    }
+
+    .record-table th {
+      color: var(--text-secondary);
+      font-weight: 700;
+    }
+
+    .backup-actions {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 8px;
+      margin-bottom: 8px;
+    }
+
+    /* =====================================================================
+       9. 모바일 하단 고정 탭 네비게이션
+       ===================================================================== */
+    .mobile-tabbar {
+      position: fixed;
+      left: 0;
+      right: 0;
+      bottom: 0;
+      z-index: 50;
+      height: calc(var(--tabbar-height) + var(--safe-bottom));
+      padding-bottom: var(--safe-bottom);
+      background: color-mix(in srgb, var(--bg-surface) 94%, transparent);
+      backdrop-filter: blur(14px);
+      -webkit-backdrop-filter: blur(14px);
+      border-top: 1px solid var(--border-color);
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+    }
+
+    .tabbar-btn {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 3px;
+      color: var(--text-muted);
+      font-size: 0.74rem;
+      font-weight: 700;
+    }
+
+    .tabbar-btn .tab-ico {
+      font-size: 1.25rem;
+    }
+
+    .tabbar-btn.active {
+      color: var(--accent);
+    }
+
+    /* =====================================================================
+       10. 타임어택 집중 모드 (전체화면 오버레이)
+       ===================================================================== */
+    .focus-overlay {
+      position: fixed;
+      inset: 0;
+      z-index: 200;
+      background: #070b14;
+      color: #f8fafc;
+      display: none;
+      flex-direction: column;
+      padding-top: var(--safe-top);
+      padding-bottom: var(--safe-bottom);
+    }
+
+    .focus-overlay.open {
+      display: flex;
+    }
+
+    .focus-overlay.state-safe { --focus-color: #38bdf8; }
+    .focus-overlay.state-warn { --focus-color: #f59e0b; }
+    .focus-overlay.state-over { --focus-color: #ef4444; }
+
+    .focus-header {
+      padding: 14px 18px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      border-bottom: 1px solid rgba(255, 255, 255, 0.08);
+    }
+
+    .focus-badge {
+      font-size: 0.78rem;
+      font-weight: 800;
+      padding: 4px 10px;
+      border-radius: 999px;
+      background: rgba(255, 255, 255, 0.1);
+      color: var(--focus-color);
+    }
+
+    .focus-body {
+      flex: 1;
+      overflow-y: auto;
+      padding: 20px 18px;
+      max-width: 600px;
+      width: 100%;
+      margin: 0 auto;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+    }
+
+    .focus-block-title {
+      font-size: 1.3rem;
+      font-weight: 800;
+      text-align: center;
+      margin-bottom: 6px;
+    }
+
+    .focus-status-text {
+      font-size: 0.85rem;
+      font-weight: 700;
+      color: var(--focus-color);
+      margin-bottom: 12px;
+      min-height: 1.3em;
+    }
+
+    .focus-timer {
+      font-size: clamp(3.8rem, 16vw, 5.8rem);
+      font-weight: 900;
+      line-height: 1;
+      letter-spacing: -0.03em;
+      color: var(--focus-color);
+      margin-bottom: 18px;
+    }
+
+    .focus-overlay.state-over .focus-timer {
+      animation: blinkDanger 1s infinite;
+    }
+
+    @keyframes blinkDanger {
+      0%, 100% { opacity: 1; }
+      50% { opacity: 0.45; }
+    }
+
+    .focus-progress-track {
+      width: 100%;
+      height: 10px;
+      background: rgba(255, 255, 255, 0.1);
+      border-radius: 999px;
+      overflow: hidden;
+      margin-bottom: 24px;
+    }
+
+    .focus-progress-fill {
+      height: 100%;
+      background: var(--focus-color);
+      transition: width 0.3s linear, background-color 0.3s ease;
+    }
+
+    .focus-tasks-box {
+      width: 100%;
+      background: rgba(255, 255, 255, 0.04);
+      border: 1px solid rgba(255, 255, 255, 0.1);
+      border-radius: var(--radius-md);
+      padding: 14px;
+    }
+
+    .focus-tasks-header {
+      font-size: 0.84rem;
+      font-weight: 700;
+      color: #94a3b8;
+      margin-bottom: 10px;
+      display: flex;
+      justify-content: space-between;
+    }
+
+    .focus-task-list {
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+      margin-bottom: 10px;
+    }
+
+    .focus-task-item {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      padding: 8px 10px;
+      border-radius: 10px;
+      background: rgba(255, 255, 255, 0.04);
+      cursor: pointer;
+    }
+
+    .focus-task-item.done span {
+      text-decoration: line-through;
+      color: #64748b;
+    }
+
+    .focus-quick-add {
+      display: flex;
+      gap: 6px;
+    }
+
+    .focus-quick-input {
+      flex: 1;
+      min-height: 40px;
+      padding: 0 12px;
+      border-radius: 8px;
+      border: 1px solid rgba(255, 255, 255, 0.14);
+      background: rgba(0, 0, 0, 0.3);
+      color: #ffffff;
+      font-size: 0.88rem;
+      outline: none;
+    }
+
+    .focus-controls {
+      padding: 14px 18px 18px;
+      max-width: 600px;
+      width: 100%;
+      margin: 0 auto;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+
+    .focus-sub-controls {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 10px;
+    }
+
+    .focus-complete-btn {
+      min-height: 54px;
+      font-size: 1.05rem;
+      border-radius: 14px;
+    }
+
+    /* =====================================================================
+       11. 모달 (블록 추가/수정, 프리셋, 확인창) & 토스트
+       ===================================================================== */
+    .modal-overlay {
+      position: fixed;
+      inset: 0;
+      z-index: 250;
+      background: rgba(0, 0, 0, 0.65);
+      backdrop-filter: blur(4px);
+      display: none;
+      align-items: center;
+      justify-content: center;
+      padding: 16px;
+    }
+
+    .modal-overlay.open {
+      display: flex;
+    }
+
+    .modal-box {
+      width: 100%;
+      max-width: 460px;
+      max-height: 88vh;
+      background: var(--bg-surface);
+      border: 1px solid var(--border-strong);
+      border-radius: var(--radius-lg);
+      display: flex;
+      flex-direction: column;
+      overflow: hidden;
+      box-shadow: var(--shadow-md);
+    }
+
+    .modal-head {
+      padding: 16px 18px;
+      border-bottom: 1px solid var(--border-color);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+    }
+
+    .modal-title {
+      font-size: 1.02rem;
+      font-weight: 800;
+    }
+
+    .modal-body {
+      padding: 16px 18px;
+      overflow-y: auto;
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+    }
+
+    .modal-foot {
+      padding: 12px 18px;
+      border-top: 1px solid var(--border-color);
+      display: flex;
+      justify-content: flex-end;
+      gap: 8px;
+    }
+
+    .field-label {
+      display: block;
+      font-size: 0.8rem;
+      font-weight: 700;
+      color: var(--text-secondary);
+      margin-bottom: 6px;
+    }
+
+    .duration-chips {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+      margin-bottom: 8px;
+    }
+
+    .preset-item {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      padding: 10px 12px;
+      border-radius: 10px;
+      background: var(--bg-elevated);
+      border: 1px solid var(--border-color);
+    }
+
+    .empty-box {
+      text-align: center;
+      padding: 36px 16px;
+      color: var(--text-muted);
+      background: var(--bg-surface);
+      border: 1px dashed var(--border-strong);
+      border-radius: var(--radius-md);
+      font-size: 0.9rem;
+    }
+
+    .toast-wrap {
+      position: fixed;
+      left: 50%;
+      bottom: calc(var(--tabbar-height) + var(--safe-bottom) + 16px);
+      transform: translateX(-50%);
+      z-index: 300;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+      width: min(92vw, 380px);
+      pointer-events: none;
+    }
+
+    .toast {
+      background: #0f172a;
+      color: #f8fafc;
+      border: 1px solid #334155;
+      padding: 12px 16px;
+      border-radius: 12px;
+      font-size: 0.88rem;
+      font-weight: 700;
+      text-align: center;
+      box-shadow: var(--shadow-md);
+      animation: toastUp 0.22s ease;
+    }
+
+    .toast.success {
+      border-color: var(--emerald);
+      color: #6ee7b7;
+    }
+
+    @keyframes toastUp {
+      from { opacity: 0; transform: translateY(10px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+  </style>
+</head>
+<body>
+  <!-- 상단 헤더 -->
+  <header class="app-header">
+    <div class="header-inner">
+      <div class="header-top">
+        <div class="brand">
+          <div class="brand-icon" aria-hidden="true">⚡</div>
+          <div class="brand-title">TIME ATTACK</div>
+        </div>
+        <div class="header-controls">
+          <button id="btnMute" class="icon-btn" title="알림음 켜기/끄기" aria-label="알림음 토글">🔊</button>
+          <button id="btnTheme" class="icon-btn" title="라이트/다크 모드 전환" aria-label="테마 전환">☀️</button>
+        </div>
+      </div>
+
+      <!-- 날짜 이동 바 -->
+      <div class="date-bar">
+        <button id="btnPrevDate" class="date-nav-btn" aria-label="이전 날짜">◀</button>
+        <div class="date-center">
+          <span id="currentDateLabel" class="tabular"></span>
+          <button id="btnGoToday" class="today-pill" style="display:none;">오늘</button>
+        </div>
+        <button id="btnNextDate" class="date-nav-btn" aria-label="다음 날짜">▶</button>
+      </div>
+    </div>
+  </header>
+
+  <!-- 메인 콘텐츠 -->
+  <main class="main-container">
+    <!-- 하루 핵심 지표 4개 카드 -->
+    <section class="summary-grid" aria-label="오늘의 요약">
+      <div class="stat-card">
+        <div class="stat-label">블록 완료</div>
+        <div id="statBlocks" class="stat-value tabular">0 / 0</div>
+        <div class="stat-sub">타임어택 진행</div>
+      </div>
+      <div class="stat-card">
+        <div class="stat-label">할 일 달성률</div>
+        <div id="statTasks" class="stat-value tabular">0%</div>
+        <div id="statTasksSub" class="stat-sub">0 / 0 완료</div>
+      </div>
+      <div class="stat-card emerald">
+        <div class="stat-label">보너스 자유시간</div>
+        <div id="statBonus" class="stat-value tabular">+0분</div>
+        <div class="stat-sub">빨리 끝내서 번 시간</div>
+      </div>
+      <div class="stat-card danger">
+        <div class="stat-label">지연 & 딴짓</div>
+        <div id="statPenalty" class="stat-value tabular">-0분 · 0회</div>
+        <div class="stat-sub">초과 시간 · 이탈</div>
+      </div>
+    </section>
+
+    <!-- 워크스페이스 (모바일: 탭 전환 / PC: 2단) -->
+    <div class="workspace">
+      <!-- 좌측(또는 탭1): 타임블록 -->
+      <section id="panelBlocks" class="panel mobile-active">
+        <div class="section-header">
+          <h2 class="section-title">⏱️ 타임블록</h2>
+          <div class="section-actions">
+            <button id="btnOpenPresets" class="btn btn-secondary btn-sm">📋 프리셋</button>
+            <button id="btnAddBlock" class="btn btn-primary btn-sm">＋ 블록 추가</button>
+          </div>
+        </div>
+        <div id="blockList" class="block-list"></div>
+      </section>
+
+      <!-- 우측 컬럼 (PC에서는 할 일 / 결산 전환, 모바일에서는 개별 탭) -->
+      <div class="right-column">
+        <div class="pc-subtabs">
+          <button class="pc-subtab active" data-pc-tab="panelTasks">✅ 오늘의 할 일</button>
+          <button class="pc-subtab" data-pc-tab="panelReport">📊 하루 결산</button>
+        </div>
+
+        <!-- 탭2: 오늘의 할 일 -->
+        <section id="panelTasks" class="panel">
+          <div class="section-header">
+            <h2 class="section-title">✅ 오늘의 할 일</h2>
+          </div>
+
+          <form id="taskForm" class="task-input-card">
+            <div class="task-input-row">
+              <input type="text" id="taskInput" class="form-input" placeholder="할 일을 입력하고 빠르게 끝내세요..." required maxlength="80" />
+              <button type="submit" class="btn btn-primary">추가</button>
+            </div>
+            <select id="taskBlockSelect" class="form-select" aria-label="배정할 타임블록"></select>
+          </form>
+
+          <div id="taskFilters" class="filter-row">
+            <button type="button" class="chip active" data-filter="all">전체</button>
+            <button type="button" class="chip" data-filter="todo">미완료</button>
+            <button type="button" class="chip" data-filter="done">완료</button>
+          </div>
+
+          <div id="taskList" class="task-list"></div>
+        </section>
+
+        <!-- 탭3: 하루 결산 -->
+        <section id="panelReport" class="panel">
+          <div class="section-header">
+            <h2 class="section-title">📊 하루 결산</h2>
+          </div>
+
+          <div class="report-hero">
+            <div class="report-hero-label">오늘 순수 벌어낸 자유시간 (보너스 - 지연)</div>
+            <div id="reportNetTime" class="report-hero-value tabular">+0분</div>
+            <div id="reportNetSub" class="report-hero-sub">보너스 +0분 / 지연 -0분 / 딴짓 0회</div>
+          </div>
+
+          <div class="report-card">
+            <div class="report-card-title">카테고리별 계획 대비 실제 소요 시간</div>
+            <div id="categoryBars"></div>
+          </div>
+
+          <div class="report-card">
+            <div class="report-card-title">완료된 블록 상세 기록</div>
+            <div style="overflow-x:auto;">
+              <table class="record-table">
+                <thead>
+                  <tr>
+                    <th>블록명</th>
+                    <th>계획</th>
+                    <th>실제</th>
+                    <th>결과</th>
+                    <th>딴짓</th>
+                  </tr>
+                </thead>
+                <tbody id="recordTableBody"></tbody>
+              </table>
+            </div>
+          </div>
+
+          <div class="report-card">
+            <div class="report-card-title">데이터 백업 및 관리</div>
+            <div class="backup-actions">
+              <button id="btnExportJson" class="btn btn-secondary btn-sm">⬇️ JSON 내보내기</button>
+              <button id="btnImportJson" class="btn btn-secondary btn-sm">⬆️ JSON 불러오기</button>
+              <input type="file" id="importFileInput" accept=".json,application/json" hidden />
+            </div>
+            <button id="btnResetDay" class="btn btn-danger btn-sm" style="width:100%;">🗑️ 오늘 기록 초기화</button>
+          </div>
+        </section>
+      </div>
+    </div>
+  </main>
+
+  <!-- 모바일 하단 고정 탭 네비게이션 -->
+  <nav class="mobile-tabbar" aria-label="메인 메뉴">
+    <button class="tabbar-btn active" data-tab="panelBlocks">
+      <span class="tab-ico">⏱️</span>
+      <span>타임블록</span>
+    </button>
+    <button class="tabbar-btn" data-tab="panelTasks">
+      <span class="tab-ico">✅</span>
+      <span>할 일</span>
+    </button>
+    <button class="tabbar-btn" data-tab="panelReport">
+      <span class="tab-ico">📊</span>
+      <span>결산</span>
+    </button>
+  </nav>
+
+  <!-- 타임어택 집중 모드 전체화면 오버레이 -->
+  <div id="focusOverlay" class="focus-overlay state-safe" role="dialog" aria-modal="true">
+    <div class="focus-header">
+      <span id="focusCatBadge" class="focus-badge">공부</span>
+      <button id="btnFocusClose" class="btn btn-secondary btn-sm">✕ 중단/닫기</button>
+    </div>
+
+    <div class="focus-body">
+      <div id="focusBlockTitle" class="focus-block-title">오전 집중 시간</div>
+      <div id="focusStatusText" class="focus-status-text">집중 진행 중</div>
+      <div id="focusTimer" class="focus-timer tabular">60:00</div>
+
+      <div class="focus-progress-track">
+        <div id="focusProgressFill" class="focus-progress-fill" style="width: 100%;"></div>
+      </div>
+
+      <!-- 연결된 할 일 체크리스트 -->
+      <div class="focus-tasks-box">
+        <div class="focus-tasks-header">
+          <span>이 블록의 할 일</span>
+          <span id="focusTaskCount" class="tabular">0 / 0</span>
+        </div>
+        <div id="focusTaskList" class="focus-task-list"></div>
+        <form id="focusQuickTaskForm" class="focus-quick-add">
+          <input type="text" id="focusQuickTaskInput" class="focus-quick-input" placeholder="이 블록에 할 일 빠르게 추가..." maxlength="80" />
+          <button type="submit" class="btn btn-primary btn-sm">추가</button>
+        </form>
+      </div>
+    </div>
+
+    <div class="focus-controls">
+      <div class="focus-sub-controls">
+        <button id="btnFocusPause" class="btn btn-secondary">⏸ 일시정지</button>
+        <button id="btnFocusDistract" class="btn btn-warning">📱 딴짓 +1 (<span id="focusDistractCount">0</span>)</button>
+      </div>
+      <button id="btnFocusComplete" class="btn btn-emerald focus-complete-btn">✅ 완료하기</button>
+    </div>
+  </div>
+
+  <!-- 블록 추가 / 수정 모달 -->
+  <div id="blockModal" class="modal-overlay" role="dialog" aria-modal="true">
+    <div class="modal-box">
+      <div class="modal-head">
+        <h3 id="blockModalTitle" class="modal-title">새 타임블록 추가</h3>
+        <button id="btnCloseBlockModal" class="mini-btn">✕</button>
+      </div>
+      <form id="blockForm" class="modal-body">
+        <input type="hidden" id="editBlockId" />
+        <div>
+          <label for="blockTitleInput" class="field-label">블록 이름 *</label>
+          <input type="text" id="blockTitleInput" class="form-input" placeholder="예: 기상 및 세면, 오전 집중 공부" required maxlength="40" />
+        </div>
+        <div style="display:grid; grid-template-columns:1fr 1fr; gap:10px;">
+          <div>
+            <label for="blockStartInput" class="field-label">시작 시간 *</label>
+            <input type="time" id="blockStartInput" class="form-input tabular" required value="09:00" />
+          </div>
+          <div>
+            <label for="blockCatInput" class="field-label">카테고리</label>
+            <select id="blockCatInput" class="form-select">
+              <option value="생활">생활</option>
+              <option value="업무">업무</option>
+              <option value="공부">공부</option>
+              <option value="휴식">휴식</option>
+            </select>
+          </div>
+        </div>
+        <div>
+          <label for="blockDurationInput" class="field-label">제한 시간 (분) *</label>
+          <div class="duration-chips">
+            <button type="button" class="chip dur-chip" data-min="10">10분</button>
+            <button type="button" class="chip dur-chip" data-min="15">15분</button>
+            <button type="button" class="chip dur-chip" data-min="30">30분</button>
+            <button type="button" class="chip dur-chip" data-min="50">50분</button>
+            <button type="button" class="chip dur-chip" data-min="60">60분</button>
+          </div>
+          <input type="number" id="blockDurationInput" class="form-input tabular" min="1" max="360" value="30" required />
+        </div>
+      </form>
+      <div class="modal-foot">
+        <button type="button" id="btnCancelBlockModal" class="btn btn-secondary btn-sm">취소</button>
+        <button type="submit" form="blockForm" class="btn btn-primary btn-sm">저장</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- 루틴 프리셋 모달 -->
+  <div id="presetModal" class="modal-overlay" role="dialog" aria-modal="true">
+    <div class="modal-box">
+      <div class="modal-head">
+        <h3 class="modal-title">📋 루틴 프리셋</h3>
+        <button id="btnClosePresetModal" class="mini-btn">✕</button>
+      </div>
+      <div class="modal-body">
+        <form id="presetSaveForm" style="display:flex; gap:8px;">
+          <input type="text" id="presetNameInput" class="form-input" placeholder="현재 일과를 프리셋으로 저장 (예: 평일 루틴)" required maxlength="30" />
+          <button type="submit" class="btn btn-primary btn-sm">저장</button>
+        </form>
+        <div id="presetList" style="display:flex; flex-direction:column; gap:8px;"></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- 커스텀 확인 모달 (confirm 대체) -->
+  <div id="confirmModal" class="modal-overlay" role="dialog" aria-modal="true">
+    <div class="modal-box" style="max-width:360px;">
+      <div class="modal-head">
+        <h3 id="confirmTitle" class="modal-title">확인</h3>
+        <button id="btnCloseConfirm" class="mini-btn">✕</button>
+      </div>
+      <div class="modal-body">
+        <p id="confirmMsg" style="font-size:0.9rem; color:var(--text-secondary);"></p>
+      </div>
+      <div class="modal-foot">
+        <button type="button" id="btnConfirmCancel" class="btn btn-secondary btn-sm">취소</button>
+        <button type="button" id="btnConfirmOk" class="btn btn-danger btn-sm">확인</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- 토스트 알림 -->
+  <div id="toastWrap" class="toast-wrap" aria-live="polite"></div>
+
+  <script>
+    /* =====================================================================
+       TIME ATTACK — 핵심 애플리케이션 로직
+       - localStorage 영구 저장 (날짜별 데이터, 프리셋, 실행 중 타이머, 설정)
+       - Date.now() 기반 targetEndTime 계산 (백그라운드/새로고침 밀림 방지)
+       - Web Audio API 알림음 합성 (외부 파일 없음)
+       - Canvas 기반 PNG apple-touch-icon 동적 생성
+       ===================================================================== */
+
+    const STORAGE_KEY = 'timeAttackApp_v1';
+
+    // 기본 앱 상태 구조
+    let state = {
+      settings: {
+        theme: 'dark',
+        muted: false
+      },
+      days: {}, // 'YYYY-MM-DD': { blocks: [], tasks: [] }
+      presets: [],
+      activeTimer: null // { dateKey, blockId, targetEndTime, totalSec, paused, pausedRemainingSec, distractCount, warned1Min, warnedEnd }
+    };
+
+    let selectedDateKey = getTodayKey();
+    let taskFilter = 'all';
+    let currentPcRightTab = 'panelTasks';
+    let timerInterval = null;
+    let audioCtx = null;
+    let confirmAction = null;
+
+    /* =====================================================================
+       1. 초기화 및 PWA 애플 터치 아이콘 동적 생성
+       ===================================================================== */
+    function generateAppleTouchIcon() {
+      try {
+        const canvas = document.createElement('canvas');
+        canvas.width = 180;
+        canvas.height = 180;
+        const ctx = canvas.getContext('2d');
+
+        // 배경
+        ctx.fillStyle = '#0b0f19';
+        ctx.fillRect(0, 0, 180, 180);
+
+        // 외곽 링
+        ctx.strokeStyle = '#38bdf8';
+        ctx.lineWidth = 14;
+        ctx.beginPath();
+        ctx.arc(90, 96, 56, 0, Math.PI * 2);
+        ctx.stroke();
+
+        // 상단 크라운
+        ctx.fillStyle = '#38bdf8';
+        ctx.fillRect(72, 22, 36, 12);
+
+        // 시계 바늘
+        ctx.strokeStyle = '#10b981';
+        ctx.lineWidth = 12;
+        ctx.lineCap = 'round';
+        ctx.beginPath();
+        ctx.moveTo(90, 96);
+        ctx.lineTo(90, 58);
+        ctx.moveTo(90, 96);
+        ctx.lineTo(120, 110);
+        ctx.stroke();
+
+        const link = document.createElement('link');
+        link.rel = 'apple-touch-icon';
+        link.href = canvas.toDataURL('image/png');
+        document.head.appendChild(link);
+      } catch (e) {
+        // 캔버스 미지원 환경 무시
+      }
+    }
+
+    function getTodayKey() {
+      const d = new Date();
+      return formatDateKey(d);
+    }
+
+    function formatDateKey(d) {
+      const y = d.getFullYear();
+      const m = String(d.getMonth() + 1).padStart(2, '0');
+      const day = String(d.getDate()).padStart(2, '0');
+      return `${y}-${m}-${day}`;
+    }
+
+    function uid(prefix = 'id') {
+      return `${prefix}_${Date.now()}_${Math.random().toString(36).slice(2, 7)}`;
+    }
+
+    function loadState() {
+      try {
+        const raw = localStorage.getItem(STORAGE_KEY);
+        if (raw) {
+          const parsed = JSON.parse(raw);
+          state = {
+            settings: parsed.settings || { theme: 'dark', muted: false },
+            days: parsed.days || {},
+            presets: parsed.presets || [],
+            activeTimer: parsed.activeTimer || null
+          };
+        }
+      } catch (e) {
+        console.error('데이터 로드 오류:', e);
+      }
+
+      // 최초 실행 시 기본 일과 & 샘플 할 일 세팅
+      const today = getTodayKey();
+      if (Object.keys(state.days).length === 0) {
+        const b1 = uid('blk'), b2 = uid('blk'), b3 = uid('blk'), b4 = uid('blk'), b5 = uid('blk'), b6 = uid('blk');
+        state.days[today] = {
+          blocks: [
+            { id: b1, title: '기상 및 세면', startTime: '07:30', durationMin: 20, category: '생활', status: 'pending', actualSec: 0, diffSec: 0, distractCount: 0 },
+            { id: b2, title: '아침 식사', startTime: '07:55', durationMin: 25, category: '생활', status: 'pending', actualSec: 0, diffSec: 0, distractCount: 0 },
+            { id: b3, title: '오전 집중 시간', startTime: '09:00', durationMin: 60, category: '업무', status: 'pending', actualSec: 0, diffSec: 0, distractCount: 0 },
+            { id: b4, title: '보너스 휴식', startTime: '10:00', durationMin: 15, category: '휴식', status: 'pending', actualSec: 0, diffSec: 0, distractCount: 0 },
+            { id: b5, title: '점심 식사', startTime: '12:00', durationMin: 40, category: '생활', status: 'pending', actualSec: 0, diffSec: 0, distractCount: 0 },
+            { id: b6, title: '저녁 집중 공부', startTime: '20:00', durationMin: 50, category: '공부', status: 'pending', actualSec: 0, diffSec: 0, distractCount: 0 }
+          ],
+          tasks: [
+            { id: uid('tsk'), text: '침대 정리하고 물 한 잔 마시기', blockId: b1, done: false },
+            { id: uid('tsk'), text: '오늘 가장 중요한 핵심 업무 1개 끝내기', blockId: b3, done: false },
+            { id: uid('tsk'), text: '기출문제 1회분 풀고 오답 체크', blockId: b6, done: false },
+            { id: uid('tsk'), text: '내일 일정 미리 점검하기', blockId: '', done: false }
+          ]
+        };
+        state.presets.push({
+          id: uid('pre'),
+          name: '기본 평일 루틴',
+          blocks: state.days[today].blocks.map(({ title, startTime, durationMin, category }) => ({ title, startTime, durationMin, category }))
+        });
+        saveState();
+      }
+    }
+
+    function saveState() {
+      try {
+        localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+      } catch (e) {
+        showToast('저장 공간이 부족합니다.');
+      }
+    }
+
+    function getDayData(dateKey = selectedDateKey) {
+      if (!state.days[dateKey]) {
+        state.days[dateKey] = { blocks: [], tasks: [] };
+      }
+      return state.days[dateKey];
+    }
+
+    /* =====================================================================
+       2. Web Audio API 알림음 합성
+       ===================================================================== */
+    function playTone(type) {
+      if (state.settings.muted) return;
+      try {
+        if (!audioCtx) {
+          const AudioContextClass = window.AudioContext || window.webkitAudioContext;
+          audioCtx = new AudioContextClass();
+        }
+        if (audioCtx.state === 'suspended') audioCtx.resume();
+
+        const now = audioCtx.currentTime;
+        const beep = (freq, start, dur, wave = 'sine', vol = 0.15) => {
+          const osc = audioCtx.createOscillator();
+          const gain = audioCtx.createGain();
+          osc.type = wave;
+          osc.frequency.setValueAtTime(freq, start);
+          gain.gain.setValueAtTime(vol, start);
+          gain.gain.exponentialRampToValueAtTime(0.001, start + dur);
+          osc.connect(gain);
+          gain.connect(audioCtx.destination);
+          osc.start(start);
+          osc.stop(start + dur);
+        };
+
+        if (type === 'start') {
+          beep(523.25, now, 0.12);
+          beep(659.25, now + 0.12, 0.18);
+        } else if (type === 'warn') {
+          beep(440, now, 0.15, 'triangle', 0.18);
+          beep(440, now + 0.22, 0.15, 'triangle', 0.18);
+        } else if (type === 'end') {
+          beep(880, now, 0.18, 'square', 0.12);
+          beep(660, now + 0.2, 0.18, 'square', 0.12);
+          beep(440, now + 0.4, 0.35, 'square', 0.12);
+        } else if (type === 'bonus') {
+          beep(523.25, now, 0.1);
+          beep(659.25, now + 0.1, 0.1);
+          beep(783.99, now + 0.2, 0.12);
+          beep(1046.5, now + 0.32, 0.28);
+        }
+      } catch (e) {
+        // 오디오 재생 불가 환경 무시
+      }
+    }
+
+    /* =====================================================================
+       3. 유틸리티 (포맷팅, 토스트, 커스텀 확인 모달)
+       ===================================================================== */
+    function escapeHTML(str) {
+      return String(str || '')
+        .replace(/&/g, '&amp;').replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;').replace(/"/g, '&quot;');
+    }
+
+    function formatMinFromSec(sec) {
+      const m = Math.round(Math.abs(sec) / 60);
+      return `${m}분`;
+    }
+
+    function formatTimerMMSS(sec) {
+      const abs = Math.abs(Math.floor(sec));
+      const m = String(Math.floor(abs / 60)).padStart(2, '0');
+      const s = String(abs % 60).padStart(2, '0');
+      return `${m}:${s}`;
+    }
+
+    function showToast(msg, variant = '') {
+      const wrap = document.getElementById('toastWrap');
+      const el = document.createElement('div');
+      el.className = `toast ${variant}`;
+      el.textContent = msg;
+      wrap.appendChild(el);
+      setTimeout(() => {
+        el.style.opacity = '0';
+        el.style.transition = 'opacity 0.25s ease';
+        setTimeout(() => el.remove(), 250);
+      }, 2600);
+    }
+
+    function openConfirm(title, msg, okLabel, onOk) {
+      document.getElementById('confirmTitle').textContent = title;
+      document.getElementById('confirmMsg').textContent = msg;
+      document.getElementById('btnConfirmOk').textContent = okLabel;
+      confirmAction = onOk;
+      document.getElementById('confirmModal').classList.add('open');
+    }
+
+    function closeConfirm() {
+      document.getElementById('confirmModal').classList.remove('open');
+      confirmAction = null;
+    }
+
+    /* =====================================================================
+       4. 전체 화면 렌더링
+       ===================================================================== */
+    function renderAll() {
+      applySettingsUI();
+      renderDateBar();
+      renderSummary();
+      renderBlocks();
+      renderTaskBlockOptions();
+      renderTasks();
+      renderReport();
+    }
+
+    function applySettingsUI() {
+      document.documentElement.setAttribute('data-theme', state.settings.theme);
+      document.getElementById('btnTheme').textContent = state.settings.theme === 'dark' ? '☀️' : '🌙';
+      document.getElementById('btnMute').textContent = state.settings.muted ? '🔇' : '🔊';
+      const metaTheme = document.querySelector('meta[name="theme-color"]');
+      if (metaTheme) metaTheme.content = state.settings.theme === 'dark' ? '#0b0f19' : '#f1f5f9';
+    }
+
+    function renderDateBar() {
+      const [y, m, d] = selectedDateKey.split('-').map(Number);
+      const dateObj = new Date(y, m - 1, d);
+      const days = ['일', '월', '화', '수', '목', '금', '토'];
+      const isToday = selectedDateKey === getTodayKey();
+      document.getElementById('currentDateLabel').textContent =
+        `${m}월 ${d}일 (${days[dateObj.getDay()]})${isToday ? ' · 오늘' : ''}`;
+      document.getElementById('btnGoToday').style.display = isToday ? 'none' : 'inline-block';
+    }
+
+    function calcDayMetrics(day) {
+      const totalBlocks = day.blocks.length;
+      const doneBlocks = day.blocks.filter(b => b.status === 'done').length;
+      const totalTasks = day.tasks.length;
+      const doneTasks = day.tasks.filter(t => t.done).length;
+      const taskRate = totalTasks ? Math.round((doneTasks / totalTasks) * 100) : 0;
+
+      let bonusSec = 0;
+      let overtimeSec = 0;
+      let totalDistract = 0;
+
+      day.blocks.forEach(b => {
+        totalDistract += (b.distractCount || 0);
+        if (b.status === 'done') {
+          if (b.diffSec > 0) bonusSec += b.diffSec;
+          else if (b.diffSec < 0) overtimeSec += Math.abs(b.diffSec);
+        }
+      });
+
+      return { totalBlocks, doneBlocks, totalTasks, doneTasks, taskRate, bonusSec, overtimeSec, totalDistract };
+    }
+
+    function renderSummary() {
+      const m = calcDayMetrics(getDayData());
+      document.getElementById('statBlocks').textContent = `${m.doneBlocks} / ${m.totalBlocks}`;
+      document.getElementById('statTasks').textContent = `${m.taskRate}%`;
+      document.getElementById('statTasksSub').textContent = `${m.doneTasks} / ${m.totalTasks} 완료`;
+      document.getElementById('statBonus').textContent = `+${Math.round(m.bonusSec / 60)}분`;
+      document.getElementById('statPenalty').textContent = `-${Math.round(m.overtimeSec / 60)}분 · ${m.totalDistract}회`;
+    }
+
+    function isCurrentTimeInBlock(block) {
+      if (selectedDateKey !== getTodayKey() || block.status === 'done') return false;
+      const now = new Date();
+      const nowMin = now.getHours() * 60 + now.getMinutes();
+      const [h, m] = block.startTime.split(':').map(Number);
+      const startMin = h * 60 + m;
+      const endMin = startMin + block.durationMin;
+      return nowMin >= startMin && nowMin < endMin;
+    }
+
+    function renderBlocks() {
+      const day = getDayData();
+      const list = document.getElementById('blockList');
+
+      if (day.blocks.length === 0) {
+        list.innerHTML = `<div class="empty-box">등록된 타임블록이 없습니다.<br>상단의 <strong>＋ 블록 추가</strong> 또는 <strong>📋 프리셋</strong>을 눌러 일과를 채워보세요.</div>`;
+        return;
+      }
+
+      list.innerHTML = day.blocks.map((b, idx) => {
+        const linkedTasks = day.tasks.filter(t => t.blockId === b.id);
+        const doneLinked = linkedTasks.filter(t => t.done).length;
+        const isNow = isCurrentTimeInBlock(b);
+        const isRunning = state.activeTimer && state.activeTimer.dateKey === selectedDateKey && state.activeTimer.blockId === b.id;
+
+        let resultBadge = '';
+        if (b.status === 'done') {
+          if (b.diffSec >= 0) {
+            resultBadge = `<span class="result-pill bonus">+${formatMinFromSec(b.diffSec)} 적립</span>`;
+          } else {
+            resultBadge = `<span class="result-pill overtime">-${formatMinFromSec(b.diffSec)} 초과</span>`;
+          }
+        }
+
+        return `
+          <article class="block-card ${isNow ? 'is-now' : ''} ${isRunning ? 'is-running' : ''} ${b.status === 'done' ? 'is-done' : ''}">
+            <div class="block-top">
+              <div class="block-time-col">
+                <div class="block-meta-row">
+                  <span class="time-badge tabular">${b.startTime}</span>
+                  <span class="cat-badge cat-${b.category}">${b.category}</span>
+                  ${isNow ? '<span class="now-badge">지금 할 시간</span>' : ''}
+                  ${isRunning ? '<span class="now-badge" style="background:var(--emerald);">진행 중</span>' : ''}
+                  ${resultBadge}
+                </div>
+                <div class="block-title">${escapeHTML(b.title)}</div>
+                <div class="block-sub">
+                  <span>제한 ${b.durationMin}분</span>
+                  <span>할 일 ${doneLinked}/${linkedTasks.length}</span>
+                  ${b.distractCount > 0 ? `<span style="color:var(--warning);">딴짓 ${b.distractCount}회</span>` : ''}
+                </div>
+              </div>
+              <button class="btn ${isRunning ? 'btn-emerald' : (b.status === 'done' ? 'btn-secondary' : 'btn-primary')} btn-sm" onclick="startBlockTimer('${b.id}')">
+                ${isRunning ? '▶ 계속' : (b.status === 'done' ? '↺ 재시작' : '▶ 시작')}
+              </button>
+            </div>
+            <div class="block-footer">
+              <div class="block-order-btns">
+                <button class="mini-btn" onclick="moveBlock(${idx}, -1)" ${idx === 0 ? 'disabled style="opacity:0.35"' : ''} title="위로 이동">▲</button>
+                <button class="mini-btn" onclick="moveBlock(${idx}, 1)" ${idx === day.blocks.length - 1 ? 'disabled style="opacity:0.35"' : ''} title="아래로 이동">▼</button>
+              </div>
+              <div class="block-order-btns">
+                <button class="mini-btn" onclick="openBlockModal('${b.id}')" title="수정">✏️</button>
+                <button class="mini-btn del" onclick="deleteBlock('${b.id}')" title="삭제">🗑️</button>
+              </div>
+            </div>
+          </article>
+        `;
+      }).join('');
+    }
+
+    function renderTaskBlockOptions() {
+      const day = getDayData();
+      const sel = document.getElementById('taskBlockSelect');
+      const prevVal = sel.value;
+      sel.innerHTML = `<option value="">블록 미지정 (오늘 중 자유 처리)</option>` +
+        day.blocks.map(b => `<option value="${b.id}">[${b.startTime}] ${escapeHTML(b.title)}</option>`).join('');
+      if (day.blocks.some(b => b.id === prevVal)) sel.value = prevVal;
+    }
+
+    function renderTasks() {
+      const day = getDayData();
+      const list = document.getElementById('taskList');
+      const filtered = day.tasks.filter(t => {
+        if (taskFilter === 'todo') return !t.done;
+        if (taskFilter === 'done') return t.done;
+        return true;
+      });
+
+      if (filtered.length === 0) {
+        list.innerHTML = `<div class="empty-box">표시할 할 일이 없습니다.</div>`;
+        return;
+      }
+
+      list.innerHTML = filtered.map(t => {
+        const blk = day.blocks.find(b => b.id === t.blockId);
+        return `
+          <div class="task-item ${t.done ? 'done' : ''}">
+            <button class="task-checkbox" onclick="toggleTask('${t.id}')" aria-label="완료 체크">✓</button>
+            <div class="task-content">
+              <div class="task-text">${escapeHTML(t.text)}</div>
+              ${blk ? `<span class="task-block-tag">⏱ ${blk.startTime} ${escapeHTML(blk.title)}</span>` : ''}
+            </div>
+            <button class="mini-btn del" onclick="deleteTask('${t.id}')" aria-label="삭제">✕</button>
+          </div>
+        `;
+      }).join('');
+    }
+
+    function renderReport() {
+      const day = getDayData();
+      const m = calcDayMetrics(day);
+      const netMin = Math.round((m.bonusSec - m.overtimeSec) / 60);
+
+      const heroVal = document.getElementById('reportNetTime');
+      heroVal.textContent = `${netMin >= 0 ? '+' : ''}${netMin}분`;
+      heroVal.className = `report-hero-value tabular ${netMin >= 0 ? 'positive' : 'negative'}`;
+      document.getElementById('reportNetSub').textContent =
+        `보너스 +${Math.round(m.bonusSec / 60)}분 / 지연 -${Math.round(m.overtimeSec / 60)}분 / 딴짓 ${m.totalDistract}회`;
+
+      // 카테고리별 바 차트
+      const cats = [
+        { name: '생활', color: '#10b981' },
+        { name: '업무', color: '#38bdf8' },
+        { name: '공부', color: '#a78bfa' },
+        { name: '휴식', color: '#f59e0b' }
+      ];
+      document.getElementById('categoryBars').innerHTML = cats.map(c => {
+        const cBlocks = day.blocks.filter(b => b.category === c.name);
+        const planMin = cBlocks.reduce((s, b) => s + b.durationMin, 0);
+        const actualMin = Math.round(cBlocks.reduce((s, b) => s + (b.actualSec || 0), 0) / 60);
+        const pct = planMin > 0 ? Math.min(100, Math.round((actualMin / planMin) * 100)) : 0;
+        return `
+          <div class="bar-row">
+            <div class="bar-labels">
+              <span>${c.name}</span>
+              <span class="tabular" style="color:var(--text-secondary);">실제 ${actualMin}분 / 계획 ${planMin}분</span>
+            </div>
+            <div class="bar-track">
+              <div class="bar-fill" style="width:${pct}%; background:${c.color};"></div>
+            </div>
+          </div>
+        `;
+      }).join('');
+
+      // 완료된 블록 상세 기록표
+      const doneBlocks = day.blocks.filter(b => b.status === 'done');
+      const tbody = document.getElementById('recordTableBody');
+      if (doneBlocks.length === 0) {
+        tbody.innerHTML = `<tr><td colspan="5" style="text-align:center; color:var(--text-muted); padding:18px;">완료된 타임블록 기록이 아직 없습니다.</td></tr>`;
+      } else {
+        tbody.innerHTML = doneBlocks.map(b => {
+          const actualMin = Math.max(1, Math.round((b.actualSec || 0) / 60));
+          const diffText = b.diffSec >= 0
+            ? `<span style="color:var(--emerald); font-weight:700;">+${formatMinFromSec(b.diffSec)}</span>`
+            : `<span style="color:var(--danger); font-weight:700;">-${formatMinFromSec(b.diffSec)}</span>`;
+          return `
+            <tr>
+              <td style="font-weight:700;">${escapeHTML(b.title)}</td>
+              <td class="tabular">${b.durationMin}분</td>
+              <td class="tabular">${actualMin}분</td>
+              <td class="tabular">${diffText}</td>
+              <td class="tabular">${b.distractCount || 0}회</td>
+            </tr>
+          `;
+        }).join('');
+      }
+    }
+
+    /* =====================================================================
+       5. 타임블록 CRUD & 프리셋
+       ===================================================================== */
+    function openBlockModal(blockId = null) {
+      const form = document.getElementById('blockForm');
+      form.reset();
+      document.getElementById('editBlockId').value = blockId || '';
+
+      if (blockId) {
+        const b = getDayData().blocks.find(x => x.id === blockId);
+        if (!b) return;
+        document.getElementById('blockModalTitle').textContent = '타임블록 수정';
+        document.getElementById('blockTitleInput').value = b.title;
+        document.getElementById('blockStartInput').value = b.startTime;
+        document.getElementById('blockCatInput').value = b.category;
+        document.getElementById('blockDurationInput').value = b.durationMin;
+      } else {
+        document.getElementById('blockModalTitle').textContent = '새 타임블록 추가';
+        document.getElementById('blockDurationInput').value = 30;
+      }
+      document.getElementById('blockModal').classList.add('open');
+    }
+
+    function closeBlockModal() {
+      document.getElementById('blockModal').classList.remove('open');
+    }
+
+    function moveBlock(index, dir) {
+      const blocks = getDayData().blocks;
+      const target = index + dir;
+      if (target < 0 || target >= blocks.length) return;
+      [blocks[index], blocks[target]] = [blocks[target], blocks[index]];
+      saveState();
+      renderAll();
+    }
+
+    function deleteBlock(blockId) {
+      openConfirm('블록 삭제', '이 타임블록을 삭제할까요?', '삭제', () => {
+        const day = getDayData();
+        day.blocks = day.blocks.filter(b => b.id !== blockId);
+        day.tasks.forEach(t => { if (t.blockId === blockId) t.blockId = ''; });
+        if (state.activeTimer && state.activeTimer.blockId === blockId) {
+          stopTimerLoop();
+          state.activeTimer = null;
+        }
+        saveState();
+        renderAll();
+        showToast('타임블록을 삭제했습니다.');
+      });
+    }
+
+    function renderPresets() {
+      const list = document.getElementById('presetList');
+      if (state.presets.length === 0) {
+        list.innerHTML = `<div class="empty-box" style="padding:20px;">저장된 루틴 프리셋이 없습니다.</div>`;
+        return;
+      }
+      list.innerHTML = state.presets.map(p => `
+        <div class="preset-item">
+          <div>
+            <div style="font-weight:700; font-size:0.9rem;">${escapeHTML(p.name)}</div>
+            <div style="font-size:0.76rem; color:var(--text-secondary);">블록 ${p.blocks.length}개</div>
+          </div>
+          <div style="display:flex; gap:6px;">
+            <button class="btn btn-primary btn-sm" onclick="applyPreset('${p.id}')">불러오기</button>
+            <button class="mini-btn del" onclick="deletePreset('${p.id}')">✕</button>
+          </div>
+        </div>
+      `).join('');
+    }
+
+    function applyPreset(presetId) {
+      const preset = state.presets.find(p => p.id === presetId);
+      if (!preset) return;
+      const day = getDayData();
+      day.blocks = preset.blocks.map(b => ({
+        id: uid('blk'),
+        title: b.title,
+        startTime: b.startTime,
+        durationMin: b.durationMin,
+        category: b.category,
+        status: 'pending',
+        actualSec: 0,
+        diffSec: 0,
+        distractCount: 0
+      }));
+      saveState();
+      renderAll();
+      document.getElementById('presetModal').classList.remove('open');
+      showToast(`'${preset.name}' 일과를 불러왔습니다.`, 'success');
+    }
+
+    function deletePreset(presetId) {
+      state.presets = state.presets.filter(p => p.id !== presetId);
+      saveState();
+      renderPresets();
+      showToast('프리셋을 삭제했습니다.');
+    }
+
+    /* =====================================================================
+       6. 할 일 CRUD
+       ===================================================================== */
+    function toggleTask(taskId) {
+      const day = getDayData();
+      const t = day.tasks.find(x => x.id === taskId);
+      if (!t) return;
+      t.done = !t.done;
+      saveState();
+      renderAll();
+      if (state.activeTimer) renderFocusTasks();
+    }
+
+    function deleteTask(taskId) {
+      const day = getDayData();
+      day.tasks = day.tasks.filter(x => x.id !== taskId);
+      saveState();
+      renderAll();
+      if (state.activeTimer) renderFocusTasks();
+    }
+
+    /* =====================================================================
+       7. 타임어택 집중 모드 (Date.now() 기반 정확한 카운트다운)
+       ===================================================================== */
+    function startBlockTimer(blockId) {
+      const day = getDayData();
+      const block = day.blocks.find(b => b.id === blockId);
+      if (!block) return;
+
+      // 이미 실행 중인 동일 블록이면 바로 열기
+      if (state.activeTimer && state.activeTimer.dateKey === selectedDateKey && state.activeTimer.blockId === blockId) {
+        openFocusOverlay();
+        return;
+      }
+
+      const totalSec = block.durationMin * 60;
+      state.activeTimer = {
+        dateKey: selectedDateKey,
+        blockId: block.id,
+        targetEndTime: Date.now() + totalSec * 1000,
+        totalSec,
+        paused: false,
+        pausedRemainingSec: totalSec,
+        distractCount: block.distractCount || 0,
+        warned1Min: false,
+        warnedEnd: false
+      };
+      block.status = 'running';
+      saveState();
+      playTone('start');
+      renderAll();
+      openFocusOverlay();
+    }
+
+    function openFocusOverlay() {
+      const t = state.activeTimer;
+      if (!t) return;
+      const day = getDayData(t.dateKey);
+      const block = day.blocks.find(b => b.id === t.blockId);
+      if (!block) {
+        state.activeTimer = null;
+        saveState();
+        return;
+      }
+
+      document.getElementById('focusCatBadge').textContent = block.category;
+      document.getElementById('focusBlockTitle').textContent = block.title;
+      document.getElementById('focusDistractCount').textContent = t.distractCount;
+      document.getElementById('btnFocusPause').textContent = t.paused ? '▶ 재개' : '⏸ 일시정지';
+      document.getElementById('focusOverlay').classList.add('open');
+
+      renderFocusTasks();
+      updateFocusTick();
+      stopTimerLoop();
+      timerInterval = setInterval(updateFocusTick, 250);
+    }
+
+    function stopTimerLoop() {
+      if (timerInterval) {
+        clearInterval(timerInterval);
+        timerInterval = null;
+      }
+    }
+
+    function getRemainingSec() {
+      const t = state.activeTimer;
+      if (!t) return 0;
+      if (t.paused) return t.pausedRemainingSec;
+      return Math.ceil((t.targetEndTime - Date.now()) / 1000);
+    }
+
+    function updateFocusTick() {
+      const t = state.activeTimer;
+      if (!t) return;
+
+      const rem = getRemainingSec();
+      const overlay = document.getElementById('focusOverlay');
+      const timerEl = document.getElementById('focusTimer');
+      const statusEl = document.getElementById('focusStatusText');
+      const fillEl = document.getElementById('focusProgressFill');
+
+      if (rem > 0) {
+        timerEl.textContent = formatTimerMMSS(rem);
+        const ratio = rem / t.totalSec;
+        fillEl.style.width = `${Math.max(0, Math.min(100, ratio * 100))}%`;
+
+        if (ratio <= 0.3 || rem < 180) {
+          overlay.className = 'focus-overlay open state-warn';
+          statusEl.textContent = t.paused ? '일시정지됨 (마감 임박)' : '마감 임박! 속도를 높이세요';
+        } else {
+          overlay.className = 'focus-overlay open state-safe';
+          statusEl.textContent = t.paused ? '일시정지됨' : '집중 진행 중';
+        }
+
+        // 1분 전 경고음
+        if (!t.paused && rem <= 60 && !t.warned1Min && t.totalSec > 60) {
+          t.warned1Min = true;
+          saveState();
+          playTone('warn');
+        }
+      } else {
+        // 시간 초과 카운트업
+        const overSec = Math.abs(rem);
+        timerEl.textContent = `+${formatTimerMMSS(overSec)}`;
+        fillEl.style.width = '100%';
+        overlay.className = 'focus-overlay open state-over';
+        statusEl.textContent = t.paused ? '일시정지됨 (시간 초과)' : '⚠️ 시간 초과! 지금 바로 마무리하세요';
+
+        if (!t.paused && !t.warnedEnd) {
+          t.warnedEnd = true;
+          saveState();
+          playTone('end');
+        }
+      }
+    }
+
+    function renderFocusTasks() {
+      const t = state.activeTimer;
+      if (!t) return;
+      const day = getDayData(t.dateKey);
+      const tasks = day.tasks.filter(x => x.blockId === t.blockId);
+      const doneCount = tasks.filter(x => x.done).length;
+
+      document.getElementById('focusTaskCount').textContent = `${doneCount} / ${tasks.length}`;
+      const list = document.getElementById('focusTaskList');
+      if (tasks.length === 0) {
+        list.innerHTML = `<div style="font-size:0.82rem; color:#64748b; text-align:center; padding:8px;">이 블록에 배정된 할 일이 없습니다.</div>`;
+        return;
+      }
+      list.innerHTML = tasks.map(item => `
+        <div class="focus-task-item ${item.done ? 'done' : ''}" onclick="toggleTask('${item.id}')">
+          <div class="task-checkbox" style="${item.done ? 'background:var(--emerald);border-color:var(--emerald);color:#fff;' : ''}">✓</div>
+          <span style="font-size:0.9rem; font-weight:600;">${escapeHTML(item.text)}</span>
+        </div>
+      `).join('');
+    }
+
+    function toggleFocusPause() {
+      const t = state.activeTimer;
+      if (!t) return;
+      if (t.paused) {
+        t.targetEndTime = Date.now() + t.pausedRemainingSec * 1000;
+        t.paused = false;
+      } else {
+        t.pausedRemainingSec = getRemainingSec();
+        t.paused = true;
+      }
+      saveState();
+      document.getElementById('btnFocusPause').textContent = t.paused ? '▶ 재개' : '⏸ 일시정지';
+      updateFocusTick();
+    }
+
+    function recordDistraction() {
+      const t = state.activeTimer;
+      if (!t) return;
+      t.distractCount += 1;
+      const block = getDayData(t.dateKey).blocks.find(b => b.id === t.blockId);
+      if (block) block.distractCount = t.distractCount;
+      saveState();
+      document.getElementById('focusDistractCount').textContent = t.distractCount;
+      showToast(`딴짓 +1 기록됨 (총 ${t.distractCount}회) — 다시 집중하세요!`);
+    }
+
+    function completeFocusBlock() {
+      const t = state.activeTimer;
+      if (!t) return;
+      const rem = getRemainingSec();
+      const day = getDayData(t.dateKey);
+      const block = day.blocks.find(b => b.id === t.blockId);
+
+      if (block) {
+        block.status = 'done';
+        block.diffSec = rem; // 양수: 보너스, 음수: 지연
+        block.actualSec = Math.max(1, t.totalSec - rem);
+        block.distractCount = t.distractCount;
+      }
+
+      stopTimerLoop();
+      state.activeTimer = null;
+      saveState();
+      document.getElementById('focusOverlay').classList.remove('open');
+      renderAll();
+
+      if (rem > 0) {
+        playTone('bonus');
+        showToast(`🎉 조기 완료! 보너스 자유시간 +${formatMinFromSec(rem)} 적립`, 'success');
+      } else {
+        showToast(`블록 완료! 초과 시간 -${formatMinFromSec(rem)} 기록됨`);
+      }
+    }
+
+    function closeFocusOverlay() {
+      stopTimerLoop();
+      document.getElementById('focusOverlay').classList.remove('open');
+      renderAll();
+    }
+
+    /* =====================================================================
+       8. 이벤트 바인딩 및 앱 부팅
+       ===================================================================== */
+    function bindEvents() {
+      // 테마 & 음소거
+      document.getElementById('btnTheme').onclick = () => {
+        state.settings.theme = state.settings.theme === 'dark' ? 'light' : 'dark';
+        saveState();
+        applySettingsUI();
+      };
+      document.getElementById('btnMute').onclick = () => {
+        state.settings.muted = !state.settings.muted;
+        saveState();
+        applySettingsUI();
+        showToast(state.settings.muted ? '알림음을 껐습니다.' : '알림음을 켰습니다.');
+      };
+
+      // 날짜 이동
+      const shiftDate = (delta) => {
+        const [y, m, d] = selectedDateKey.split('-').map(Number);
+        const dt = new Date(y, m - 1, d + delta);
+        selectedDateKey = formatDateKey(dt);
+        renderAll();
+      };
+      document.getElementById('btnPrevDate').onclick = () => shiftDate(-1);
+      document.getElementById('btnNextDate').onclick = () => shiftDate(1);
+      document.getElementById('btnGoToday').onclick = () => {
+        selectedDateKey = getTodayKey();
+        renderAll();
+      };
+
+      // 모바일 하단 탭 전환
+      document.querySelectorAll('.tabbar-btn').forEach(btn => {
+        btn.onclick = () => {
+          document.querySelectorAll('.tabbar-btn').forEach(b => b.classList.remove('active'));
+          btn.classList.add('active');
+          const target = btn.dataset.tab;
+          document.querySelectorAll('.panel').forEach(p => p.classList.remove('mobile-active'));
+          document.getElementById(target).classList.add('mobile-active');
+        };
+      });
+
+      // PC 우측 서브탭 전환
+      document.querySelectorAll('.pc-subtab').forEach(btn => {
+        btn.onclick = () => {
+          document.querySelectorAll('.pc-subtab').forEach(b => b.classList.remove('active'));
+          btn.classList.add('active');
+          currentPcRightTab = btn.dataset.pcTab;
+          syncPcRightPanels();
+        };
+      });
+
+      // 블록 추가/수정 모달
+      document.getElementById('btnAddBlock').onclick = () => openBlockModal();
+      document.getElementById('btnCloseBlockModal').onclick = closeBlockModal;
+      document.getElementById('btnCancelBlockModal').onclick = closeBlockModal;
+      document.querySelectorAll('.dur-chip').forEach(chip => {
+        chip.onclick = () => {
+          document.getElementById('blockDurationInput').value = chip.dataset.min;
+        };
+      });
+
+      document.getElementById('blockForm').onsubmit = (e) => {
+        e.preventDefault();
+        const id = document.getElementById('editBlockId').value;
+        const title = document.getElementById('blockTitleInput').value.trim();
+        const startTime = document.getElementById('blockStartInput').value;
+        const category = document.getElementById('blockCatInput').value;
+        const durationMin = Math.max(1, parseInt(document.getElementById('blockDurationInput').value, 10) || 30);
+        if (!title) return;
+
+        const day = getDayData();
+        if (id) {
+          const b = day.blocks.find(x => x.id === id);
+          if (b) Object.assign(b, { title, startTime, category, durationMin });
+        } else {
+          day.blocks.push({
+            id: uid('blk'), title, startTime, durationMin, category,
+            status: 'pending', actualSec: 0, diffSec: 0, distractCount: 0
+          });
+        }
+        saveState();
+        closeBlockModal();
+        renderAll();
+        showToast(id ? '타임블록을 수정했습니다.' : '새 타임블록을 추가했습니다.');
+      };
+
+      // 프리셋 모달
+      document.getElementById('btnOpenPresets').onclick = () => {
+        renderPresets();
+        document.getElementById('presetModal').classList.add('open');
+      };
+      document.getElementById('btnClosePresetModal').onclick = () => {
+        document.getElementById('presetModal').classList.remove('open');
+      };
+      document.getElementById('presetSaveForm').onsubmit = (e) => {
+        e.preventDefault();
+        const name = document.getElementById('presetNameInput').value.trim();
+        const blocks = getDayData().blocks;
+        if (!name || blocks.length === 0) {
+          showToast('저장할 타임블록이 없습니다.');
+          return;
+        }
+        state.presets.push({
+          id: uid('pre'),
+          name,
+          blocks: blocks.map(({ title, startTime, durationMin, category }) => ({ title, startTime, durationMin, category }))
+        });
+        document.getElementById('presetNameInput').value = '';
+        saveState();
+        renderPresets();
+        showToast(`'${name}' 프리셋을 저장했습니다.`, 'success');
+      };
+
+      // 할 일 추가 & 필터
+      document.getElementById('taskForm').onsubmit = (e) => {
+        e.preventDefault();
+        const input = document.getElementById('taskInput');
+        const text = input.value.trim();
+        if (!text) return;
+        const blockId = document.getElementById('taskBlockSelect').value;
+        getDayData().tasks.unshift({ id: uid('tsk'), text, blockId, done: false });
+        input.value = '';
+        saveState();
+        renderAll();
+      };
+
+      document.querySelectorAll('#taskFilters .chip').forEach(chip => {
+        chip.onclick = () => {
+          document.querySelectorAll('#taskFilters .chip').forEach(c => c.classList.remove('active'));
+          chip.classList.add('active');
+          taskFilter = chip.dataset.filter;
+          renderTasks();
+        };
+      });
+
+      // 집중 모드 조작
+      document.getElementById('btnFocusPause').onclick = toggleFocusPause;
+      document.getElementById('btnFocusDistract').onclick = recordDistraction;
+      document.getElementById('btnFocusComplete').onclick = completeFocusBlock;
+      document.getElementById('btnFocusClose').onclick = closeFocusOverlay;
+
+      document.getElementById('focusQuickTaskForm').onsubmit = (e) => {
+        e.preventDefault();
+        const t = state.activeTimer;
+        if (!t) return;
+        const inp = document.getElementById('focusQuickTaskInput');
+        const text = inp.value.trim();
+        if (!text) return;
+        getDayData(t.dateKey).tasks.push({ id: uid('tsk'), text, blockId: t.blockId, done: false });
+        inp.value = '';
+        saveState();
+        renderFocusTasks();
+        renderAll();
+      };
+
+      // 백업 / 복원 / 초기화
+      document.getElementById('btnExportJson').onclick = () => {
+        const blob = new Blob([JSON.stringify(state, null, 2)], { type: 'application/json' });
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement('a');
+        a.href = url;
+        a.download = `time-attack-backup-${getTodayKey()}.json`;
+        a.click();
+        URL.revokeObjectURL(url);
+        showToast('백업 파일을 다운로드했습니다.');
+      };
+
+      const fileInput = document.getElementById('importFileInput');
+      document.getElementById('btnImportJson').onclick = () => fileInput.click();
+      fileInput.onchange = (e) => {
+        const file = e.target.files[0];
+        if (!file) return;
+        const reader = new FileReader();
+        reader.onload = (ev) => {
+          try {
+            const parsed = JSON.parse(ev.target.result);
+            if (!parsed || typeof parsed.days !== 'object') throw new Error();
+            state = {
+              settings: parsed.settings || state.settings,
+              days: parsed.days,
+              presets: parsed.presets || [],
+              activeTimer: null
+            };
+            saveState();
+            renderAll();
+            showToast('데이터를 성공적으로 복원했습니다.', 'success');
+          } catch {
+            showToast('올바른 백업 JSON 파일이 아닙니다.');
+          }
+        };
+        reader.readAsText(file);
+        fileInput.value = '';
+      };
+
+      document.getElementById('btnResetDay').onclick = () => {
+        openConfirm('오늘 기록 초기화', '현재 선택한 날짜의 완료 기록과 딴짓 횟수를 초기화할까요?', '초기화', () => {
+          const day = getDayData();
+          day.blocks.forEach(b => { b.status = 'pending'; b.actualSec = 0; b.diffSec = 0; b.distractCount = 0; });
+          day.tasks.forEach(t => { t.done = false; });
+          saveState();
+          renderAll();
+          showToast('기록을 초기화했습니다.');
+        });
+      };
+
+      // 커스텀 확인 모달
+      document.getElementById('btnCloseConfirm').onclick = closeConfirm;
+      document.getElementById('btnConfirmCancel').onclick = closeConfirm;
+      document.getElementById('btnConfirmOk').onclick = () => {
+        if (confirmAction) confirmAction();
+        closeConfirm();
+      };
+
+      window.addEventListener('resize', syncPcRightPanels);
+    }
+
+    function syncPcRightPanels() {
+      if (window.innerWidth >= 960) {
+        document.getElementById('panelTasks').style.display = currentPcRightTab === 'panelTasks' ? 'block' : 'none';
+        document.getElementById('panelReport').style.display = currentPcRightTab === 'panelReport' ? 'block' : 'none';
+      } else {
+        document.getElementById('panelTasks').style.display = '';
+        document.getElementById('panelReport').style.display = '';
+      }
+    }
+
+    // 앱 시작
+    window.addEventListener('DOMContentLoaded', () => {
+      generateAppleTouchIcon();
+      loadState();
+      bindEvents();
+      syncPcRightPanels();
+      renderAll();
+
+      // 새로고침 시 진행 중이던 타이머 자동 복구
+      if (state.activeTimer) {
+        selectedDateKey = state.activeTimer.dateKey;
+        renderAll();
+        openFocusOverlay();
+      }
+    });
+  </script>
+</body>
+</html>
